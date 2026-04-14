@@ -305,3 +305,26 @@ Relative to other STAR generator adapters in `StRoot/StarGenerator`:
 Earlier development versions of this bridge used a diagnostic loop in `StarUrQMD::Init()` to print the UrQMD-to-PDG lookup coverage through `StarParticleData` and then exited early. That diagnostic `exit(0)` has been removed from the checked-in `StarUrQMD.cxx`, so the bridge now proceeds from initialization into ordinary event generation as described in the rest of this document.
 
 If you reintroduce similar diagnostics in local development, ensure they are either disabled or properly guarded before using the bridge in production simulation or embedding jobs.
+
+## Quick run checklist (STAR macro path)
+
+For `StRoot/StarGenerator/macros/starsim.urqmd4.C`, the shortest working flow is:
+
+1. Build (or otherwise provide in `LD_LIBRARY_PATH`) the UrQMD shared library expected by the macro:
+   - `libUrQMD4_0_0.so` (preferred) or
+   - `UrQMD4_0_0.so` (fallback)
+2. Start STAR ROOT and run:
+   - `root4star StRoot/StarGenerator/macros/starsim.urqmd4.C`
+3. In ROOT, call for example:
+   - `starsim(10,1234,"y2018",200.0,"Au","Au",0.0,30.0,"");`
+4. Check outputs:
+   - `urqmd4.starsim.root`
+   - `urqmd4.starsim.fzd`
+   - generated `UrQMD.in` in the working directory
+
+## Known issues to watch while running
+
+- Attribute name mismatch for user `Set` commands: `InitializeUrQMD()` checks `SAttr("SET")` but tokenizes `SAttr("Set")`. Macros should set both keys (as `starsim.urqmd4.C` now does).
+- Frame handling is inconsistent in legacy code paths (`COM` vs `CMS`). Current macro usage should set `FRAME="CMS"` and `Ecms`.
+- If the UrQMD library cannot be loaded, the macro exits early with a diagnostic and no events are generated.
+- The bridge exports all particles as final state and currently does not export freeze-out coordinates to the STAR event record.
